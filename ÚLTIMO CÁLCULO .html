@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asistente Jurídico Offline - Paraguay</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Libraries for PDF Download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .tab-btn.active {
+            border-bottom-color: #1e40af; /* blue-800 */
+            color: #1e40af; /* blue-800 */
+            font-weight: 600;
+            background-color: #e0f2fe; /* blue-50 */
+        }
+        main::-webkit-scrollbar {
+            width: 8px;
+        }
+        main::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        main::-webkit-scrollbar-thumb {
+            background: #a0aec0; /* gray-400 */
+            border-radius: 10px;
+        }
+        main::-webkit-scrollbar-thumb:hover {
+            background: #718096; /* gray-600 */
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #2563eb; /* blue-600 */
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
+        }
+        .legal-card {
+            background-color: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+        .accordion-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background-color: #f9fafb;
+            text-align: left;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1e40af;
+            border-bottom: 1px solid #e5e7eb;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .accordion-header:hover {
+            background-color: #f3f4f6;
+        }
+        .accordion-body {
+            padding: 1.5rem;
+            background-color: white;
+            color: #374151;
+            line-height: 1.6;
+        }
+        .accordion-body.hidden {
+            display: none;
+        }
+        .accordion-icon {
+            transition: transform 0.3s ease;
+        }
+        .accordion-header.active .accordion-icon {
+            transform: rotate(180deg);
+        }
+        .article-ref {
+            font-family: monospace;
+            background-color: #eef2ff; /* indigo-50 */
+            color: #4338ca; /* indigo-700 */
+            padding: 0.1rem 0.4rem;
+            border-radius: 0.25rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .info-table {
+            width: 100%;
+            margin-top: 1rem;
+            border-collapse: collapse;
+        }
+        .info-table th, .info-table td {
+            border: 1px solid #d1d5db;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        .info-table th {
+            background-color: #f3f4f6;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <div class="flex flex-col h-screen max-w-4xl mx-auto bg-white shadow-2xl rounded-lg overflow-hidden">
+        <!-- Header -->
+        <header class="flex items-center p-4 border-b border-gray-200 bg-white rounded-t-lg">
+            <div class="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center mr-4 border-4 border-white shadow-md overflow-hidden">
+                <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 9 6">
+                    <rect width="9" height="2" y="0" fill="#d52b1e"/>
+                    <rect width="9" height="2" y="2" fill="#ffffff"/>
+                    <rect width="9" height="2" y="4" fill="#0038a8"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-blue-800">Asistente Jurídico Offline</h1>
+                <p class="text-sm font-semibold text-red-700">Herramientas legales para Paraguay</p>
+            </div>
+        </header>
+        
+        <!-- Tab Navigation -->
+        <nav class="flex border-b border-gray-200 flex-shrink-0 bg-gray-50">
+            <button id="tab-calculadora" onclick="showTab('calculadora')" class="tab-btn flex-1 py-3 text-center text-gray-600 border-b-4 border-transparent hover:border-blue-500 hover:text-blue-700 transition-all duration-300">Calculadora Laboral</button>
+            <button id="tab-guia-legal" onclick="showTab('guia-legal')" class="tab-btn flex-1 py-3 text-center text-gray-600 border-b-4 border-transparent hover:border-blue-500 hover:text-blue-700 transition-all duration-300">Guía Legal de Liquidación</button>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto p-6 bg-gray-50">
+            <!-- Calculadora Laboral -->
+            <div id="content-calculadora" class="space-y-6">
+                <h2 class="text-2xl font-bold text-gray-800 text-center mb-6">Calculadora de Liquidación Laboral</h2>
+                <form id="calculator-form">
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-100 space-y-5 mb-6">
+                        <h3 class="text-xl font-semibold text-gray-700 mb-4 border-b pb-3 border-gray-200">Datos Generales</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="fecha-liquidacion" class="block text-sm font-medium text-gray-700 mb-1">Fecha de Liquidación</label>
+                                <input type="date" id="fecha-liquidacion" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800">
+                            </div>
+                            <div>
+                                <label for="ciudad" class="block text-sm font-medium text-gray-700 mb-1">Ciudad</label>
+                                <input type="text" id="ciudad" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Ej: Asunción">
+                            </div>
+                            <div>
+                                <label for="empleado-nombre" class="block text-sm font-medium text-gray-700 mb-1">Nombre del Empleado</label>
+                                <input type="text" id="empleado-nombre" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Ej: Juan Pérez">
+                            </div>
+                            <div>
+                                <label for="empleado-ci" class="block text-sm font-medium text-gray-700 mb-1">C.I. del Empleado</label>
+                                <input type="text" id="empleado-ci" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Ej: 1234567">
+                            </div>
+                            <div>
+                                <label for="empresa-nombre" class="block text-sm font-medium text-gray-700 mb-1">Nombre de la Empresa</label>
+                                <input type="text" id="empresa-nombre" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Ej: Mi Empresa S.A.">
+                            </div>
+                            <div>
+                                <label for="empresa-ruc" class="block text-sm font-medium text-gray-700 mb-1">RUC de la Empresa</label>
+                                <input type="text" id="empresa-ruc" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Ej: 80012345-6">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-100 space-y-5">
+                        <h3 class="text-xl font-semibold text-gray-700 mb-4 border-b pb-3 border-gray-200">Información Laboral</h3>
+                        <div>
+                            <label for="salario" class="block text-sm font-medium text-gray-700 mb-1">Salario Mensual Bruto (en Guaraníes)</label>
+                            <input type="text" id="salario" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Ej: 3.500.000" oninput="handleCurrencyInput(event)">
+                        </div>
+                        <div id="salary-history-section">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Salarios Brutos de los Últimos 6 Meses (para promedio):</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                <input type="text" class="salary-input mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Mes 1" oninput="handleCurrencyInput(event)">
+                                <input type="text" class="salary-input mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Mes 2" oninput="handleCurrencyInput(event)">
+                                <input type="text" class="salary-input mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Mes 3" oninput="handleCurrencyInput(event)">
+                                <input type="text" class="salary-input mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Mes 4" oninput="handleCurrencyInput(event)">
+                                <input type="text" class="salary-input mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Mes 5" oninput="handleCurrencyInput(event)">
+                                <input type="text" class="salary-input mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Mes 6" oninput="handleCurrencyInput(event)">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="otros-haberes" class="block text-sm font-medium text-gray-700 mb-1">Monto por Horas Extras, Comisiones, etc.</label>
+                            <input type="text" id="otros-haberes" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Ej: 500.000" value="" oninput="handleCurrencyInput(event)">
+                        </div>
+                        <div>
+                            <label for="fecha-ingreso" class="block text-sm font-medium text-gray-700 mb-1">Fecha de Ingreso</label>
+                            <input type="date" id="fecha-ingreso" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800">
+                        </div>
+                        <div>
+                            <label for="fecha-egreso" class="block text-sm font-medium text-gray-700 mb-1">Fecha de Egreso</label>
+                            <input type="date" id="fecha-egreso" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800">
+                        </div>
+                        <div>
+                            <label for="dias-vacaciones-adeudados" class="block text-sm font-medium text-gray-700 mb-1">Días de Vacaciones Adeudados</label>
+                            <input type="number" id="dias-vacaciones-adeudados" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" placeholder="Ej: 15" value="">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <label class="block text-sm font-medium text-gray-700">¿Aporta a IPS?</label>
+                             <select id="aporta-ips" class="p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800">
+                                <option value="si">Sí</option>
+                                <option value="no">No</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Motivo de Salida</label>
+                            <select id="motivo-salida" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800" onchange="handleMotivoSalidaChange()">
+                                <option value="despido_injustificado">Despido Injustificado</option>
+                                <option value="renuncia">Renuncia</option>
+                                <option value="despido_justificado">Despido Justificado</option>
+                            </select>
+                        </div>
+                        <div id="preaviso-otorgado-container">
+                            <label for="preaviso-otorgado" class="block text-sm font-medium text-gray-700 mb-1">¿Se otorgó (trabajó) el preaviso?</label>
+                            <select id="preaviso-otorgado" class="mt-1 block w-full p-3 border border-gray-300 rounded-lg shadow-sm bg-gray-50 text-gray-800">
+                                <option value="si">Sí, se trabajó</option>
+                                <option value="no" selected>No, fue omitido</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+                
+                <div class="flex space-x-4">
+                    <button id="calculateBtn" onclick="iniciarCalculo()" class="flex-grow bg-blue-700 text-white py-3 px-6 rounded-lg text-lg font-semibold hover:bg-blue-800 transition duration-300 ease-in-out shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-75">
+                        Calcular Liquidación
+                    </button>
+                    <button id="resetBtn" onclick="limpiarFormulario()" class="flex-shrink-0 bg-gray-500 text-white py-3 px-6 rounded-lg text-lg font-semibold hover:bg-gray-600 transition duration-300 ease-in-out shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-opacity-75">
+                        Limpiar
+                    </button>
+                </div>
+
+                <div id="resultado-liquidacion" class="mt-6 p-6 bg-blue-50 rounded-xl shadow-lg border border-blue-200 hidden"></div>
+                <div id="message-box" class="mt-4 p-3 rounded-lg text-sm hidden"></div>
+            </div>
+
+            <!-- Guía Legal de Liquidación -->
+            <div id="content-guia-legal" class="hidden">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">Guía Legal de Liquidación Laboral</h2>
+                    <p class="mt-2 text-lg text-gray-600">Busca un tema o explora las categorías para entender tus derechos.</p>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="mb-6 relative">
+                    <input type="text" id="legal-guide-search" onkeyup="filtrarGuiaLegal()" placeholder="Buscar por tema (ej: preaviso, vacaciones, ips...)" class="w-full p-4 pl-12 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Accordion Container -->
+                <div id="accordion-container" class="space-y-4">
+                    <div class="legal-card accordion-item">
+                        <button class="accordion-header">
+                            <span>Jornada y Pagos Especiales</span>
+                            <svg class="accordion-icon h-6 w-6 text-blue-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </button>
+                        <div class="accordion-body hidden">
+                            <p>La ley establece límites a la jornada laboral y pagos adicionales por trabajar en días de descanso.</p>
+                            <ul class="list-disc list-inside space-y-3 mt-4">
+                                <li><strong>Jornada Laboral:</strong> La jornada diurna no puede exceder las **8 horas diarias o 48 semanales**. La nocturna se limita a **7 horas diarias o 42 semanales**. <span class="article-ref">Arts. 193, 194 C.T.</span></li>
+                                <li><strong>Pago de Domingos y Feriados:</strong> Si trabajas en tu día de descanso semanal (domingo) o en un día feriado, ese día debe ser pagado con un **recargo del 100%**, es decir, el doble. Esto aplica sin importar si tu salario es superior al mínimo. <span class="article-ref">Art. 213 C.T.</span></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="legal-card accordion-item">
+                        <button class="accordion-header">
+                            <span class="text-red-700">Falta de Aporte a IPS</span>
+                            <svg class="accordion-icon h-6 w-6 text-red-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </button>
+                        <div class="accordion-body hidden">
+                            <p>El empleador tiene la **obligación** de inscribir a sus trabajadores en el Instituto de Previsión Social (IPS) y pagar los aportes correspondientes. No hacerlo es un delito.</p>
+                            <ul class="list-disc list-inside space-y-3 mt-4">
+                                <li><strong>Es tu Derecho:</strong> El seguro social te da cobertura de salud, subsidios y acceso a la jubilación. Es un derecho irrenunciable.</li>
+                                <li><strong>Evasión es un Delito:</strong> La falta de pago de los aportes sociales está tipificada como un hecho punible en la legislación paraguaya (Carta Orgánica de IPS y leyes complementarias).</li>
+                                <li><strong>¿Qué hacer si no tienes IPS?:</strong> Puedes denunciar a tu empleador ante el Ministerio de Trabajo o directamente en IPS. Al ser despedido, la falta de seguro se convierte en una poderosa herramienta legal. Puedes demandar no solo por tu liquidación, sino también por **daños y perjuicios** por no haber tenido cobertura médica y aportes jubilatorios, lo que puede significar una suma considerable.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="legal-card accordion-item">
+                        <button class="accordion-header">
+                            <span>Plazos del Preaviso</span>
+                            <svg class="accordion-icon h-6 w-6 text-blue-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </button>
+                        <div class="accordion-body hidden">
+                            <p>El preaviso es la notificación obligatoria para terminar el contrato. El tiempo de aviso depende de la antigüedad del trabajador.</p>
+                            <table class="info-table">
+                                <thead><tr><th>Antigüedad</th><th>Días de Preaviso</th><th>Referencia</th></tr></thead>
+                                <tbody>
+                                    <tr><td>Periodo de prueba (hasta 90 días)</td><td>0 días</td><td><span class="article-ref">Art. 87</span></td></tr>
+                                    <tr><td>Más de 90 días y hasta 1 año</td><td>30 días</td><td><span class="article-ref">Art. 87</span></td></tr>
+                                    <tr><td>Más de 1 año y hasta 5 años</td><td>45 días</td><td><span class="article-ref">Art. 87</span></td></tr>
+                                    <tr><td>Más de 5 años y hasta 10 años</td><td>60 días</td><td><span class="article-ref">Art. 87</span></td></tr>
+                                    <tr><td>Más de 10 años</td><td>90 días</td><td><span class="article-ref">Art. 87</span></td></tr>
+                                </tbody>
+                            </table>
+                            <div class="mt-4 p-3 bg-blue-50 border-l-4 border-blue-400 text-blue-800 rounded-r-lg">
+                                <p class="font-bold">¡Derecho a Licencia para Buscar Trabajo!</p>
+                                <p>Durante el plazo del preaviso, tienes derecho a una licencia paga de **un día por semana** o **cuatro días al mes** para buscar un nuevo empleo. <span class="article-ref">Art. 89, C.T.</span></p>
+                            </div>
+                            <div class="mt-4 p-3 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-700 rounded-r-lg">
+                                <p class="font-bold">Importante: ¿Se trabaja o se cobra el preaviso?</p>
+                                <p>El "pago por preaviso" que se calcula en la liquidación solo aplica cuando la otra parte **omite el aviso** y termina el contrato de inmediato.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="legal-card accordion-item">
+                        <button class="accordion-header">
+                            <span>Escala de Vacaciones Anuales</span>
+                            <svg class="accordion-icon h-6 w-6 text-blue-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </button>
+                        <div class="accordion-body hidden">
+                             <p>Todo trabajador tiene derecho a un periodo de vacaciones pagadas cada año, cuya duración aumenta con la antigüedad.</p>
+                            <table class="info-table">
+                                <thead><tr><th>Antigüedad</th><th>Días Hábiles de Vacaciones</th><th>Referencia</th></tr></thead>
+                                <tbody>
+                                    <tr><td>Hasta 5 años</td><td>12 días</td><td><span class="article-ref">Art. 218</span></td></tr>
+                                    <tr><td>Más de 5 años y hasta 10 años</td><td>18 días</td><td><span class="article-ref">Art. 218</span></td></tr>
+                                    <tr><td>Más de 10 años</td><td>30 días</td><td><span class="article-ref">Art. 218</span></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="legal-card accordion-item">
+                        <button class="accordion-header">
+                            <span>Escenario: Despido Injustificado</span>
+                            <svg class="accordion-icon h-6 w-6 text-blue-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </button>
+                        <div class="accordion-body hidden">
+                            <p class="mb-4">Ocurre cuando el empleador te despide sin una razón válida según la ley. En este caso, tienes derecho a la liquidación más completa.</p>
+                            <strong class="text-gray-800">¿Qué te corresponde cobrar?</strong>
+                            <ul class="list-disc list-inside space-y-2 mt-2">
+                                <li><strong>Indemnización por Antigüedad:</strong> 15 días de salario promedio por cada año de servicio (o fracción mayor a 6 meses).</li>
+                                <li><strong>Pago por Falta de Preaviso:</strong> Si no te avisaron con la anticipación debida.</li>
+                                <li><strong>Derechos Adquiridos:</strong> Aguinaldo Proporcional, Vacaciones no utilizadas, y Salarios pendientes.</li>
+                            </ul>
+                            <div class="mt-4 p-3 bg-red-50 border-l-4 border-red-400 text-red-700 rounded-r-lg">
+                                <p class="font-bold">Caso Especial: Estabilidad Laboral <span class="article-ref">Art. 94, C.T.</span></p>
+                                <p>Si tienes 10 años o más de antigüedad, la indemnización y el preaviso se pagan el DOBLE.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="legal-card accordion-item">
+                        <button class="accordion-header">
+                            <span>Escenario: Renuncia Voluntaria</span>
+                            <svg class="accordion-icon h-6 w-6 text-blue-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </button>
+                        <div class="accordion-body hidden">
+                            <p class="mb-4">Ocurre cuando tú, como trabajador, decides terminar la relación laboral. No hay indemnización, pero sí debes recibir los derechos que ya generaste.</p>
+                            <strong class="text-gray-800">¿Qué te corresponde cobrar?</strong>
+                             <ul class="list-disc list-inside space-y-2 mt-2">
+                                <li><strong>Derechos Adquiridos:</strong> Aguinaldo Proporcional, Vacaciones no utilizadas, y Salarios pendientes.</li>
+                            </ul>
+                             <div class="mt-4 p-3 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-700 rounded-r-lg">
+                                <p class="font-bold">¡Cuidado con el Preaviso! <span class="article-ref">Art. 87, C.T.</span></p>
+                                <p>Al renunciar, también estás obligado a dar un preaviso. Si no lo haces, el empleador puede descontar de tu liquidación los días correspondientes.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="legal-card accordion-item">
+                        <button class="accordion-header">
+                            <span>Escenario: Despido con Justa Causa</span>
+                            <svg class="accordion-icon h-6 w-6 text-blue-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </button>
+                        <div class="accordion-body hidden">
+                            <p class="mb-4">Ocurre cuando el empleador alega una falta grave del trabajador (ej: ausencias, violencia, robo, etc.) como motivo del despido. <span class="article-ref">Art. 81, C.T.</span></p>
+                            <strong class="text-gray-800">¿Qué se pierde y qué se cobra?</strong>
+                             <ul class="list-disc list-inside space-y-2 mt-2">
+                                <li><strong class="text-red-700">SE PIERDE:</strong> El derecho a la <strong>Indemnización por Antigüedad</strong> y al <strong>Pago por Falta de Preaviso</strong>.</li>
+                                <li><strong class="text-green-700">SE COBRA SIEMPRE:</strong> Los <strong>derechos ya adquiridos</strong>. Estos son intocables y te los deben pagar. Incluyen: Aguinaldo Proporcional, Vacaciones no utilizadas y salarios pendientes.</li>
+                            </ul>
+                            <div class="mt-4 p-3 bg-blue-50 border-l-4 border-blue-400 text-blue-800 rounded-r-lg">
+                                <p class="font-bold">¡MUY IMPORTANTE! La Carga de la Prueba</p>
+                                <p>El empleador tiene la obligación de <strong>probar la "justa causa" en un juicio</strong>. Si no puede demostrar la falta grave que alega, un juez declarará el despido como <strong>INJUSTIFICADO</strong> y deberá pagar todo.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="p-3 text-center border-t border-gray-200 bg-gray-100 flex-shrink-0">
+            <p class="text-xs text-gray-500">Esta herramienta es una guía. No reemplaza el asesoramiento de un abogado profesional.</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- GLOBAL VARIABLES & INITIAL SETUP ---
+        let calculoActual = {}; 
+        const messageBox = document.getElementById('message-box');
+        const tabs = ['calculadora', 'guia-legal'];
+
+        document.addEventListener('DOMContentLoaded', () => {
+             showTab('calculadora');
+             document.getElementById('fecha-liquidacion').valueAsDate = new Date();
+             handleMotivoSalidaChange();
+             setupAccordion();
+        });
+
+        // --- UI & DISPLAY LOGIC ---
+        function showTab(tabName) {
+            tabs.forEach(tab => {
+                document.getElementById(`content-${tab}`)?.classList.add('hidden');
+                document.getElementById(`tab-${tab}`)?.classList.remove('active');
+            });
+            document.getElementById(`content-${tabName}`)?.classList.remove('hidden');
+            document.getElementById(`tab-${tabName}`)?.classList.add('active');
+            hideMessageBox();
+        }
+
+        function showMessageBox(message, type = 'info') {
+            messageBox.textContent = message;
+            const typeClasses = {
+                error: 'bg-red-100 border-red-300 text-red-800',
+                warning: 'bg-yellow-100 border-yellow-300 text-yellow-800',
+                info: 'bg-blue-100 border-blue-300 text-blue-800'
+            };
+            messageBox.className = `mt-4 p-3 rounded-lg text-sm block ${typeClasses[type] || typeClasses.info}`;
+        }
+
+        function hideMessageBox() {
+            messageBox.classList.add('hidden');
+        }
+        
+        function handleMotivoSalidaChange() {
+            const motivo = document.getElementById('motivo-salida').value;
+            const preavisoContainer = document.getElementById('preaviso-otorgado-container');
+            preavisoContainer.style.display = (motivo === 'despido_justificado') ? 'none' : 'block';
+        }
+
+        function limpiarFormulario() {
+            document.getElementById('calculator-form').reset();
+            document.getElementById('fecha-liquidacion').valueAsDate = new Date();
+            document.getElementById('resultado-liquidacion').classList.add('hidden');
+            hideMessageBox();
+            handleMotivoSalidaChange();
+        }
+        
+        // --- LEGAL GUIDE: ACCORDION & SEARCH ---
+        function setupAccordion() {
+            const accordionHeaders = document.querySelectorAll('.accordion-header');
+            accordionHeaders.forEach(header => {
+                header.addEventListener('click', () => {
+                    const accordionBody = header.nextElementSibling;
+                    header.classList.toggle('active');
+                    accordionBody.classList.toggle('hidden');
+                });
+            });
+        }
+
+        function filtrarGuiaLegal() {
+            const searchTerm = document.getElementById('legal-guide-search').value.toLowerCase();
+            const accordionItems = document.querySelectorAll('.accordion-item');
+
+            accordionItems.forEach(item => {
+                const itemText = item.textContent.toLowerCase();
+                if (itemText.includes(searchTerm)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // --- FORMATTING & UTILITY FUNCTIONS ---
+        function formatGuaranies(number) {
+            if (isNaN(number) || number === null) return 'Gs. 0';
+            return `Gs. ${Math.round(number).toLocaleString('es-PY')}`;
+        }
+
+        function parseGuaranies(currencyString) {
+            if (!currencyString) return 0;
+            const cleanString = String(currencyString).replace(/Gs\.\s?|\./g, '');
+            return parseFloat(cleanString) || 0;
+        }
+        
+        function handleCurrencyInput(event) {
+            const input = event.target;
+            let rawValue = input.value.replace(/\D/g, '');
+            if (rawValue === '') {
+                input.value = '';
+                return;
+            }
+            const numberValue = parseInt(rawValue, 10);
+            input.value = numberValue.toLocaleString('es-PY');
+        }
+
+        function numeroALetras(n) {
+            if (n === 0) return "CERO";
+            const CENTENAS = ["", "CIENTO ", "DOSCIENTOS ", "TRESCIENTOS ", "CUATROCIENTOS ", "QUINIENTOS ", "SEISCIENTOS ", "SETECIENTOS ", "OCHOCIENTOS ", "NOVECIENTOS "];
+            const DECENAS = ["", "DIEZ ", "VEINTE ", "TREINTA ", "CUARENTA ", "CINCUENTA ", "SESENTA ", "SETENTA ", "OCHENTA ", "NOVENTA "];
+            const UNIDADES = ["", "UN ", "DOS ", "TRES ", "CUATRO ", "CINCO ", "SEIS ", "SIETE ", "OCHO ", "NUEVE "];
+            const ESPECIALES = ["DIEZ ", "ONCE ", "DOCE ", "TRECE ", "CATORCE ", "QUINCE ", "DIECISEIS ", "DIECISIETE ", "DIECIOCHO ", "DIECINUEVE "];
+            function getCientos(num) { if (num > 99) { if (num === 100) return "CIEN "; return CENTENAS[Math.floor(num / 100)] + getDecenas(num % 100); } return getDecenas(num); }
+            function getDecenas(num) { if (num < 10) return UNIDADES[num]; if (num < 20) return ESPECIALES[num - 10]; const u = num % 10; return DECENAS[Math.floor(num / 10)] + (u > 0 ? "Y " + UNIDADES[u] : ""); }
+            const millions = Math.floor(n / 1000000);
+            const thousands = Math.floor((n % 1000000) / 1000);
+            const hundreds = n % 1000;
+            let result = "";
+            if (millions > 0) { result += (millions === 1 ? "UN MILLON " : getCientos(millions) + "MILLONES "); }
+            if (thousands > 0) { result += (thousands === 1 ? "MIL " : getCientos(thousands) + "MIL "); }
+            if (hundreds > 0) { result += getCientos(hundreds); }
+            return result.trim();
+        }
+
+        function calcularAntiguedad(fechaInicio, fechaFin) {
+            let anios = fechaFin.getFullYear() - fechaInicio.getFullYear();
+            let meses = fechaFin.getMonth() - fechaInicio.getMonth();
+            let dias = fechaFin.getDate() - fechaInicio.getDate();
+            if (dias < 0) { meses--; dias += new Date(fechaFin.getFullYear(), fechaFin.getMonth(), 0).getDate(); }
+            if (meses < 0) { anios--; meses += 12; }
+            return { anios, meses, dias };
+        }
+
+        // --- CORE CALCULATION LOGIC ---
+
+        function iniciarCalculo() {
+            hideMessageBox();
+            const inputs = obtenerEntradasDelFormulario();
+            if (!inputs) return; 
+
+            const resultados = calcularConceptosLiquidacion(inputs);
+            
+            calculoActual = { ...inputs, ...resultados }; 
+            
+            renderizarResultados(calculoActual);
+        }
+
+        function obtenerEntradasDelFormulario() {
+            const inputs = {
+                salario: parseGuaranies(document.getElementById('salario').value),
+                fechaIngreso: new Date(document.getElementById('fecha-ingreso').value),
+                fechaEgreso: new Date(document.getElementById('fecha-egreso').value),
+                diasVacacionesAdeudados: parseFloat(document.getElementById('dias-vacaciones-adeudados').value) || 0,
+                otrosHaberes: parseGuaranies(document.getElementById('otros-haberes').value),
+                motivo: document.getElementById('motivo-salida').value,
+                aportaIps: document.getElementById('aporta-ips').value === 'si',
+                preavisoOtorgado: document.getElementById('preaviso-otorgado').value === 'si',
+                empleado: document.getElementById('empleado-nombre').value,
+                empleadoCi: document.getElementById('empleado-ci').value,
+                empresa: document.getElementById('empresa-nombre').value,
+                empresaRuc: document.getElementById('empresa-ruc').value,
+                ciudad: document.getElementById('ciudad').value,
+                fechaLiquidacion: new Date(document.getElementById('fecha-liquidacion').value),
+            };
+
+            if (!inputs.salario || !inputs.fechaIngreso.getTime() || !inputs.fechaEgreso.getTime() || !inputs.fechaLiquidacion.getTime() || !inputs.empleado || !inputs.empleadoCi || !inputs.empresa || !inputs.empresaRuc || !inputs.ciudad) {
+                showMessageBox("Por favor, complete todos los campos de datos generales y laborales.", 'error'); return null;
+            }
+            if (inputs.fechaEgreso < inputs.fechaIngreso) {
+                showMessageBox("La fecha de egreso no puede ser anterior a la fecha de ingreso.", 'error'); return null;
+            }
+
+            const salaryInputs = document.querySelectorAll('.salary-input');
+            let lastSixMonthsSalaries = Array.from(salaryInputs)
+                .map(input => parseGuaranies(input.value))
+                .filter(val => val > 0);
+            
+            if (inputs.motivo === 'despido_injustificado' && lastSixMonthsSalaries.length === 0) {
+                showMessageBox("Para despido injustificado, se recomienda ingresar los últimos 6 salarios. Se usará el salario actual como base.", 'warning');
+                lastSixMonthsSalaries.push(inputs.salario);
+            }
+            
+            inputs.avgSalary = lastSixMonthsSalaries.length > 0
+                ? lastSixMonthsSalaries.reduce((a, b) => a + b, 0) / lastSixMonthsSalaries.length
+                : inputs.salario;
+
+            return inputs;
+        }
+
+        function calcularConceptosLiquidacion(inputs) {
+            const { fechaIngreso, fechaEgreso, motivo, avgSalary, diasVacacionesAdeudados, otrosHaberes, aportaIps, preavisoOtorgado } = inputs;
+
+            const antiguedadExacta = calcularAntiguedad(fechaIngreso, fechaEgreso);
+            const totalDaysWorked = (fechaEgreso - fechaIngreso) / (1000 * 60 * 60 * 24);
+            const salarioDiario = avgSalary / 30;
+            const estabilidadLaboralAplica = antiguedadExacta.anios >= 10;
+
+            let aniosParaIndemnizacion = antiguedadExacta.anios;
+            if (antiguedadExacta.meses > 6 || (antiguedadExacta.meses === 6 && antiguedadExacta.dias > 0)) {
+                aniosParaIndemnizacion++;
+            } else if (aniosParaIndemnizacion === 0 && totalDaysWorked > 90) {
+                aniosParaIndemnizacion = 1;
+            }
+
+            let indemnizacion = 0;
+            let indemnizacionExplicacion = "No corresponde";
+            if (motivo === 'despido_injustificado') {
+                indemnizacion = salarioDiario * 15 * aniosParaIndemnizacion * (estabilidadLaboralAplica ? 2 : 1);
+                indemnizacionExplicacion = `(15 días x ${aniosParaIndemnizacion} año/s)${estabilidadLaboralAplica ? ' (Duplicado)' : ''}`;
+            }
+
+            let diasPreavisoCorrespondientes = 0;
+            if (totalDaysWorked > 90 && antiguedadExacta.anios < 1) diasPreavisoCorrespondientes = 30;
+            else if (antiguedadExacta.anios >= 1 && antiguedadExacta.anios < 5) diasPreavisoCorrespondientes = 45;
+            else if (antiguedadExacta.anios >= 5 && antiguedadExacta.anios < 10) diasPreavisoCorrespondientes = 60;
+            else if (antiguedadExacta.anios >= 10) diasPreavisoCorrespondientes = 90;
+
+            let preavisoPago = 0;
+            let preavisoDescuento = 0;
+            let preavisoExplicacion = "No corresponde Preaviso";
+            if (motivo === 'despido_injustificado') {
+                preavisoExplicacion = preavisoOtorgado ? "Preaviso Trabajado" : `Pago por Preaviso Omitido (${diasPreavisoCorrespondientes} días)${estabilidadLaboralAplica ? ' (Duplicado)' : ''}`;
+                if (!preavisoOtorgado) {
+                    preavisoPago = salarioDiario * diasPreavisoCorrespondientes * (estabilidadLaboralAplica ? 2 : 1);
+                }
+            } else if (motivo === 'renuncia') {
+                preavisoExplicacion = preavisoOtorgado ? "Preaviso Trabajado" : `Descuento por Preaviso Omitido (${diasPreavisoCorrespondientes} días)`;
+                if (!preavisoOtorgado && diasPreavisoCorrespondientes > 0) {
+                    preavisoDescuento = salarioDiario * diasPreavisoCorrespondientes;
+                }
+            }
+            
+            const monthsForAguinaldo = fechaEgreso.getMonth() + 1;
+            const aguinaldoProporcional = (avgSalary / 12) * monthsForAguinaldo;
+            const aguinaldoExplicacion = `(${monthsForAguinaldo} meses)`;
+
+            const vacacionesTotales = diasVacacionesAdeudados * salarioDiario;
+            const vacacionesExplicacion = `(${diasVacacionesAdeudados} días)`;
+            
+            const totalBruto = preavisoPago + indemnizacion + aguinaldoProporcional + vacacionesTotales + otrosHaberes;
+            const ipsDeduccion = aportaIps ? totalBruto * 0.09 : 0;
+            const totalNeto = totalBruto - ipsDeduccion - preavisoDescuento;
+
+            return {
+                antiguedadExacta, estabilidadLaboralAplica, preavisoPago, preavisoDescuento, preavisoExplicacion,
+                indemnizacion, indemnizacionExplicacion, aguinaldoProporcional, aguinaldoExplicacion,
+                vacacionesTotales, vacacionesExplicacion, totalBruto, ipsDeduccion, totalNeto
+            };
+        }
+
+        function renderizarResultados(data) {
+            const resultadoDiv = document.getElementById('resultado-liquidacion');
+            resultadoDiv.classList.remove('hidden');
+            resultadoDiv.innerHTML = `
+                <h3 class="text-xl font-bold mb-4 text-gray-800 border-b pb-2">Resultado de la Liquidación</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <p class="text-sm text-gray-700">Antigüedad: <strong class="text-blue-800">${data.antiguedadExacta.anios}a, ${data.antiguedadExacta.meses}m, ${data.antiguedadExacta.dias}d</strong></p>
+                    <p class="text-sm text-gray-700">Salario Promedio: <strong class="text-blue-800">${formatGuaranies(data.avgSalary)}</strong></p>
+                </div>
+                ${data.estabilidadLaboralAplica && data.motivo === 'despido_injustificado' ? `<p class="text-base font-semibold text-red-700 mb-3 p-2 bg-red-100 rounded-lg">¡Estabilidad Laboral Aplicable! (Cálculos duplicados)</p>` : ''}
+                <div class="space-y-2">
+                    <p class="flex justify-between"><span>${data.preavisoExplicacion}:</span> <strong class="text-blue-800">${formatGuaranies(data.preavisoPago - data.preavisoDescuento)}</strong></p>
+                    <p class="flex justify-between"><span>Indemnización <em class="text-xs text-gray-500">${data.indemnizacionExplicacion}</em>:</span> <strong class="text-blue-800">${formatGuaranies(data.indemnizacion)}</strong></p>
+                    <p class="flex justify-between"><span>Aguinaldo Prop. <em class="text-xs text-gray-500">${data.aguinaldoExplicacion}</em>:</span> <strong class="text-blue-800">${formatGuaranies(data.aguinaldoProporcional)}</strong></p>
+                    <p class="flex justify-between"><span>Vacaciones <em class="text-xs text-gray-500">${data.vacacionesExplicacion}</em>:</span> <strong class="text-blue-800">${formatGuaranies(data.vacacionesTotales)}</strong></p>
+                    <p class="flex justify-between"><span>Otros Haberes:</span> <strong class="text-blue-800">${formatGuaranies(data.otrosHaberes)}</strong></p>
+                    <hr class="my-2">
+                    <p class="flex justify-between font-semibold"><span>TOTAL BRUTO:</span> <span>${formatGuaranies(data.totalBruto)}</span></p>
+                    <p class="flex justify-between text-red-700"><span>(-) Aporte IPS (9%):</span> <span>-${formatGuaranies(data.ipsDeduccion)}</span></p>
+                    <hr class="my-2 border-blue-300">
+                    <p class="flex justify-between text-xl font-bold"><span>TOTAL NETO A COBRAR:</span> <span class="text-blue-800">${formatGuaranies(data.totalNeto)}</span></p>
+                </div>
+                <div class="mt-4 p-3 bg-gray-100 rounded-lg text-center">
+                    <p class="text-sm font-semibold">Son Guaraníes: ${numeroALetras(Math.round(data.totalNeto))}</p>
+                </div>
+                <button onclick="descargarLiquidacionPdf()" class="mt-4 w-full bg-red-700 text-white font-bold py-3 px-4 rounded-lg hover:bg-red-800 transition">Descargar Liquidación en PDF</button>
+            `;
+             resultadoDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // --- PDF GENERATION ---
+        function descargarLiquidacionPdf() {
+            if (!calculoActual || !calculoActual.empleado) {
+                showMessageBox("Primero debe calcular una liquidación para poder descargar el PDF.", "error");
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+            
+            const dateOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
+            const pageW = doc.internal.pageSize.getWidth();
+            const margin = 20;
+            let currentY = 25;
+
+            doc.setFont('Helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.setTextColor('#1e40af');
+            doc.text("LIQUIDACIÓN DE HABERES LABORALES", pageW / 2, currentY, { align: 'center' });
+            currentY += 5;
+            doc.setLineWidth(0.7);
+            doc.setDrawColor('#d52b1e');
+            doc.line(margin, currentY, pageW - margin, currentY);
+            currentY += 10;
+
+            doc.setFont('Helvetica', 'normal');
+            doc.setFontSize(11);
+            doc.setTextColor('#374151');
+            doc.text(`Fecha de Liquidación: ${calculoActual.fechaLiquidacion.toLocaleDateString('es-ES', dateOptions)}`, margin, currentY);
+            doc.text(`Ciudad: ${calculoActual.ciudad}`, pageW - margin, currentY, { align: 'right' });
+            currentY += 12;
+
+            const drawSection = (title, data) => {
+                doc.setFont(undefined, 'bold');
+                doc.text(title, data.x, currentY);
+                doc.setFont(undefined, 'normal');
+                let tempY = currentY + 7;
+                data.lines.forEach(line => {
+                    doc.text(line, data.x, tempY);
+                    tempY += 5;
+                });
+            };
+            
+            drawSection("DATOS DEL EMPLEADO:", { x: margin, lines: [`Nombre: ${calculoActual.empleado}`, `C.I.: ${calculoActual.empleadoCi}`] });
+            drawSection("DATOS DE LA EMPRESA:", { x: pageW / 2 + 10, lines: [`Nombre: ${calculoActual.empresa}`, `RUC: ${calculoActual.empresaRuc}`] });
+            currentY += 22;
+
+            doc.setLineWidth(0.2);
+            doc.setDrawColor('#d1d5db');
+            doc.line(margin, currentY, pageW - margin, currentY);
+            currentY += 10;
+            
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor('#1f2937');
+            doc.text("CONCEPTOS DE LA LIQUIDACIÓN", margin, currentY);
+            doc.text("MONTO", pageW - margin, currentY, { align: 'right' });
+            currentY += 7;
+
+            const drawConceptLine = (label, value, explanation = '') => {
+                doc.setFontSize(11);
+                doc.setFont(undefined, 'normal');
+                doc.setTextColor('#374151');
+                doc.text(label, margin, currentY);
+                doc.text(formatGuaranies(value), pageW - margin, currentY, { align: 'right' });
+                currentY += 5;
+                if (explanation && explanation !== 'No corresponde') {
+                    doc.setFontSize(9);
+                    doc.setTextColor('#1e40af');
+                    doc.text(explanation, margin + 2, currentY);
+                    currentY += 5;
+                }
+            };
+
+            drawConceptLine(calculoActual.preavisoExplicacion, calculoActual.preavisoPago - calculoActual.preavisoDescuento);
+            drawConceptLine('Indemnización por Antigüedad:', calculoActual.indemnizacion, calculoActual.indemnizacionExplicacion);
+            drawConceptLine('Aguinaldo Proporcional:', calculoActual.aguinaldoProporcional, calculoActual.aguinaldoExplicacion);
+            drawConceptLine('Vacaciones Adeudadas:', calculoActual.vacacionesTotales, calculoActual.vacacionesExplicacion);
+            drawConceptLine('Otros Haberes (Horas Extras, etc.):', calculoActual.otrosHaberes);
+            currentY += 3;
+
+            doc.setLineWidth(0.2);
+            doc.setDrawColor('#d1d5db');
+            doc.line(pageW / 2, currentY, pageW - margin, currentY);
+            currentY += 5;
+
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'bold');
+            doc.text("TOTAL BRUTO:", pageW / 2, currentY);
+            doc.text(formatGuaranies(calculoActual.totalBruto), pageW - margin, currentY, { align: 'right' });
+            currentY += 5;
+
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor('#b91c1c');
+            doc.text("(-) Aporte IPS (9%):", pageW / 2, currentY);
+            doc.text(`-${formatGuaranies(calculoActual.ipsDeduccion)}`, pageW - margin, currentY, { align: 'right' });
+            currentY += 7;
+
+            doc.setLineWidth(0.5);
+            doc.setDrawColor('#1e40af');
+            doc.line(pageW / 2, currentY, pageW - margin, currentY);
+            currentY += 7;
+
+            doc.setFontSize(14);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor('#1e40af');
+            doc.text("TOTAL NETO A COBRAR:", margin, currentY);
+            doc.text(formatGuaranies(calculoActual.totalNeto), pageW - margin, currentY, { align: 'right' });
+            currentY += 10;
+            
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor('#374151');
+            const textInLetters = `Son Guaraníes: ${numeroALetras(Math.round(calculoActual.totalNeto))}`;
+            const splitTextInLetters = doc.splitTextToSize(textInLetters, pageW - margin * 2);
+            doc.text(splitTextInLetters, margin, currentY);
+            currentY += (splitTextInLetters.length * 5) + 10;
+
+            const pageH = doc.internal.pageSize.getHeight();
+            let finalY = currentY > pageH - 70 ? pageH - 60 : currentY;
+
+            doc.setFontSize(10);
+            doc.setFont(undefined, 'italic');
+            const conformityText = "Recibí conforme la suma que antecede en concepto de mi liquidación final de haberes, no teniendo nada más que reclamar.";
+            const splitConformityText = doc.splitTextToSize(conformityText, pageW - margin * 2);
+            doc.text(splitConformityText, margin, finalY);
+            finalY += (splitConformityText.length * 5) + 20;
+
+            const signatureLineLength = 60;
+            const signatureXEmployee = margin + signatureLineLength / 2;
+            const signatureXEmployer = pageW - margin - signatureLineLength / 2;
+
+            doc.setLineWidth(0.3);
+            doc.setDrawColor('#000000');
+            
+            const drawSignatureBlock = (x, name, docId) => {
+                doc.line(x - signatureLineLength / 2, finalY, x + signatureLineLength / 2, finalY);
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.setTextColor('#000000');
+                doc.text(name, x, finalY + 5, { align: 'center' });
+                doc.text(docId, x, finalY + 10, { align: 'center' });
+            };
+
+            drawSignatureBlock(signatureXEmployee, calculoActual.empleado, `C.I.: ${calculoActual.empleadoCi}`);
+            drawSignatureBlock(signatureXEmployer, `Por ${calculoActual.empresa}`, `RUC: ${calculoActual.empresaRuc}`);
+
+            doc.setFontSize(8);
+            doc.setTextColor('#888888');
+            doc.text("Este documento es una simulación y no reemplaza el asesoramiento legal profesional.", pageW / 2, pageH - 10, { align: 'center' });
+
+            doc.save(`Liquidacion-${calculoActual.empleado.replace(/\s/g, '_')}.pdf`);
+        }
+    </script>
+</body>
+</html>
+
